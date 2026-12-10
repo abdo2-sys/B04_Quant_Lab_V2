@@ -1,0 +1,12 @@
+project:
+  name: B04_Quant_Lab_V2
+
+market:
+  target_ticker: SPY
+  market_ticker: SPY
+
+strategy:
+  initial_capital: 10000
+
+forecast:
+  horizon: 30

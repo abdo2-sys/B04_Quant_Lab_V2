@@ -1,0 +1,14 @@
+
+numpy
+pandas
+scipy
+yfinance
+matplotlib
+plotly
+statsmodels
+arch
+scikit-learn
+torch
+streamlit
+pyyaml
+pytest

@@ -1,0 +1,23 @@
+
+# Environnement virtuel
+.venv/
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Cache des tests
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Informations sensibles
+.env
+
+# Configuration locale
+.vscode/
+
+# Fichiers temporaires
+*.tmp
+*.log
