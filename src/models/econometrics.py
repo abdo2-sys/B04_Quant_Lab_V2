@@ -1,13 +1,11 @@
 import warnings
-from typing import Dict, Optional, Tuple
+from typing import Dict, Tuple
 
 import numpy as np
 import pandas as pd
 import yaml
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
-from statsmodels.tsa.stattools import adfuller
 from statsmodels.tsa.statespace.sarimax import SARIMAX
-
 from statsmodels.tsa.stattools import acf, adfuller, pacf
 
 warnings.filterwarnings("ignore")
@@ -25,19 +23,16 @@ def check_stationarity_adf(series: pd.Series) -> dict:
     stat, p_value, lags, nobs, crit_vals, _ = adfuller(clean_s, autolag="AIC")
     return {
         "adf_statistic": round(float(stat), 4),
-        "p_value": float(p_value),
+        "p_value": round(float(p_value), 6),
         "is_stationary_5pct": bool(p_value < 0.05),
         "critical_values": {k: round(float(v), 4) for k, v in crit_vals.items()},
     }
 
 
-from statsmodels.tsa.stattools import acf, adfuller, pacf
-
-
 def auto_select_arima_orders(train_y: pd.Series, max_p: int = 3, max_q: int = 3) -> Tuple[tuple, float, dict]:
     """
     Détermine automatiquement (p, d, q) sur le Train :
-    1. d est choisi par test ADF successifs (d=0, 1 ou 2) jusqu'à stationnarité (p < 0.05).
+    1. d est choisi par tests ADF successifs (d=0, 1 ou 2) jusqu'à stationnarité (p < 0.05).
     2. p et q sont bornés via les pics significatifs PACF/ACF puis affinés par AIC.
     """
     # 1. Choix automatique de d par test ADF
@@ -66,7 +61,9 @@ def auto_select_arima_orders(train_y: pd.Series, max_p: int = 3, max_q: int = 3)
             if p == 0 and q == 0:
                 continue
             try:
-                res = SARIMAX(train_y, order=(p, d, q), enforce_stationarity=False, enforce_invertibility=False).fit(disp=False)
+                res = SARIMAX(
+                    train_y, order=(p, d, q), enforce_stationarity=False, enforce_invertibility=False
+                ).fit(disp=False)
                 if res.aic < best_aic:
                     best_aic = float(res.aic)
                     best_order = (p, d, q)
@@ -83,10 +80,8 @@ def prepare_exogenous_features(df: pd.DataFrame, target_col: str) -> pd.DataFram
     une variable interne retardée (volatilité glissante de l'actif).
     """
     exog = pd.DataFrame(index=df.index)
-    # 1. Volatilité réalisée glissante à t (toujours disponible sur n'importe quel actif)
     exog["vol_5d_lag"] = df[target_col].rolling(5).std().fillna(df[target_col].std())
 
-    # 2. Rendement de SPY connu à t (spécifique variante B04 si présent)
     if "SPY_ret_log" in df.columns and target_col != "SPY_ret_log":
         exog["spy_ret_lag"] = df["SPY_ret_log"]
 
@@ -102,8 +97,8 @@ def generate_walk_forward_predictions(
     seasonal_s: int = 5,
 ) -> Tuple[pd.DataFrame, dict]:
     """
-    Entraîne sur Train, sélectionne les ordres sur Train, et génère des prévisions
-    hors échantillon pas-à-pas (1-step ahead sans fuite temporelle) sur Train, Val et Test.
+    Entraîne sur Train, sélectionne (p, d, q) automatiquement sur Train,
+    et génère des prévisions hors échantillon pas-à-pas (sans fuite temporelle).
     """
     y = df[target_col].copy()
     exog = prepare_exogenous_features(df, target_col)
@@ -112,25 +107,26 @@ def generate_walk_forward_predictions(
     train_y = y[train_mask]
     train_exog = exog[train_mask]
 
-    # 1. Test de stationnarité sur Train
-    adf_result = check_stationarity_adf(train_y)
+    # 1. Sélection automatique de (p, d, q) via ADF + PACF/ACF + AIC sur Train uniquement
+    best_order, arima_aic, adf_result = auto_select_arima_orders(train_y, max_p=max_p, max_q=max_q)
+    d_selected = best_order[1]
 
-    # 2. Sélection des ordres sur Train uniquement
-    best_order, arima_aic = select_best_arima_order(train_y, max_p=max_p, max_q=max_q, d=0)
-
-    # Test saisonnier (SARIMA) sur Train pour vérifier si la saisonnalité s=5 est justifiée
-    sarima_order = (1, 0, 1, seasonal_s)
+    # 2. Test saisonnier (SARIMA) sur Train
+    sarima_order = (1, d_selected, 1, seasonal_s)
     sarima_fit = SARIMAX(
         train_y, order=best_order, seasonal_order=sarima_order,
         enforce_stationarity=False, enforce_invertibility=False
     ).fit(disp=False)
     sarima_aic = round(float(sarima_fit.aic), 2)
-    seasonality_justified = bool(sarima_aic < arima_aic - 2.0)  # Règle de parcimonie AIC
+    seasonality_justified = bool(sarima_aic < arima_aic - 2.0)
 
-    # Ajustement final des paramètres sur Train (sans jamais ré-estimer sur Test)
+    # 3. Filtrage des paramètres gelés du Train sur toute la série (zéro fuite future)
+    arima_train_params = SARIMAX(
+        train_y, order=best_order, enforce_stationarity=False, enforce_invertibility=False
+    ).fit(disp=False).params
     arima_base = SARIMAX(
         y, order=best_order, enforce_stationarity=False, enforce_invertibility=False
-    ).filter(SARIMAX(train_y, order=best_order, enforce_stationarity=False, enforce_invertibility=False).fit(disp=False).params)
+    ).filter(arima_train_params)
 
     sarima_base = SARIMAX(
         y, order=best_order, seasonal_order=sarima_order, enforce_stationarity=False, enforce_invertibility=False
@@ -143,26 +139,23 @@ def generate_walk_forward_predictions(
         y, exog=exog, order=best_order, enforce_stationarity=False, enforce_invertibility=False
     ).filter(sarimax_train_fit.params)
 
-    # 3. Construction du DataFrame des prévisions alignées (prévision faite à t pour t+1)
+    # 4. Prévisions alignées (prévision faite à t pour t+1)
     preds = pd.DataFrame(index=df.index)
     preds["split"] = df["split"]
-    preds["actual_next_ret"] = y.shift(-1)  # Réalisation à t+1 (uniquement pour évaluation !)
+    preds["actual_next_ret"] = y.shift(-1)
 
-    # Baselines naïves (calculées uniquement avec les données <= t)
     preds["pred_naive_zero"] = 0.0
     preds["pred_hist_mean"] = y.expanding().mean()
     preds["pred_ma20"] = y.rolling(ma_window).mean().fillna(0.0)
 
-    # Prévisions économétriques à 1 pas (connu à t pour t+1)
     preds["pred_arima"] = arima_base.predict(start=0, end=len(y) - 1).shift(-1)
     preds["pred_sarima"] = sarima_base.predict(start=0, end=len(y) - 1).shift(-1)
     preds["pred_sarimax"] = sarimax_base.predict(start=0, end=len(y) - 1).shift(-1)
 
-    # Extraction des résidus contemporains (connus à t) pour le module GARCH (D04)
+    # Résidus contemporains (connus à t) pour le module GARCH (D04)
     preds["resid_arima"] = y - arima_base.fittedvalues
     preds["resid_sarimax"] = y - sarimax_base.fittedvalues
 
-    # On retire la dernière ligne où actual_next_ret est NaN
     preds = preds.dropna(subset=["actual_next_ret"])
 
     diagnostics = {
@@ -194,7 +187,6 @@ def evaluate_models_by_split(preds: pd.DataFrame) -> Dict[str, dict]:
             y_pred = sub[m_col].values
             rmse = float(root_mean_squared_error(y_true, y_pred))
             mae = float(mean_absolute_error(y_true, y_pred))
-            # Précision directionnelle (signe correct hors prévision nulle)
             dir_acc = float(np.mean(np.sign(y_pred) == np.sign(y_true)))
 
             results[split_name][m_col] = {
