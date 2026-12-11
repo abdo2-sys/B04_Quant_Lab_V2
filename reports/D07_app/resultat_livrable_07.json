@@ -1,0 +1,21 @@
+{
+    "statut_application": "OK - Prête pour démonstration Streamlit",
+    "nombre_ecrans": 4,
+    "ecrans": [
+        "1. Recommandation du Jour (Today's Order)",
+        "2. Mon Portefeuille & Performance (My Wallet)",
+        "3. Simulateur de Stratégie (Strategy Simulator)",
+        "4. Alertes & Explorateur de Risque (Risk & Alerts)"
+    ],
+    "support_csv_utilisateur": true,
+    "exemple_carte_decision_jour": {
+        "action": "RESTER EN CASH",
+        "allocation_pct": 0.0,
+        "montant_investi_usd": 0.0,
+        "cash_conserve_usd": 100000.0,
+        "rendement_prevu_pct": 0.03,
+        "prix_cible_usd": 68.73,
+        "regime_volatilite": "Calme",
+        "explication_client": "Le mouvement prévu (+0.03 %) est insuffisant pour couvrir les frais et le risque en régime Calme. Protection du capital en liquidités."
+    }
+}
