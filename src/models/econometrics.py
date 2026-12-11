@@ -8,6 +8,8 @@ from sklearn.metrics import mean_absolute_error, root_mean_squared_error
 from statsmodels.tsa.stattools import adfuller
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 
+from statsmodels.tsa.stattools import acf, adfuller, pacf
+
 warnings.filterwarnings("ignore")
 
 
@@ -23,31 +25,55 @@ def check_stationarity_adf(series: pd.Series) -> dict:
     stat, p_value, lags, nobs, crit_vals, _ = adfuller(clean_s, autolag="AIC")
     return {
         "adf_statistic": round(float(stat), 4),
-        "p_value": round(float(p_value), 6),
+        "p_value": float(p_value),
         "is_stationary_5pct": bool(p_value < 0.05),
         "critical_values": {k: round(float(v), 4) for k, v in crit_vals.items()},
     }
 
 
-def select_best_arima_order(train_y: pd.Series, max_p: int = 3, max_q: int = 3, d: int = 0) -> Tuple[tuple, float]:
-    """Sélectionne l'ordre (p, d, q) optimal uniquement sur le Train via critère AIC."""
-    best_aic = np.inf
-    best_order = (1, d, 0)
+from statsmodels.tsa.stattools import acf, adfuller, pacf
 
-    for p in range(max_p + 1):
-        for q in range(max_q + 1):
+
+def auto_select_arima_orders(train_y: pd.Series, max_p: int = 3, max_q: int = 3) -> Tuple[tuple, float, dict]:
+    """
+    Détermine automatiquement (p, d, q) sur le Train :
+    1. d est choisi par test ADF successifs (d=0, 1 ou 2) jusqu'à stationnarité (p < 0.05).
+    2. p et q sont bornés via les pics significatifs PACF/ACF puis affinés par AIC.
+    """
+    # 1. Choix automatique de d par test ADF
+    d = 0
+    series_diff = train_y.dropna()
+    adf_res = check_stationarity_adf(series_diff)
+    while not adf_res["is_stationary_5pct"] and d < 2:
+        d += 1
+        series_diff = series_diff.diff().dropna()
+        adf_res = check_stationarity_adf(series_diff)
+
+    # 2. Estimation des bornes p et q via PACF et ACF (seuil de significativité 1.96 / sqrt(N))
+    n = len(series_diff)
+    conf_bound = 1.96 / np.sqrt(n)
+    pacf_vals = np.abs(pacf(series_diff, nlags=max_p))[1:]
+    acf_vals = np.abs(acf(series_diff, nlags=max_q))[1:]
+
+    sig_p = max([i + 1 for i, v in enumerate(pacf_vals) if v > conf_bound] or [1])
+    sig_q = max([i + 1 for i, v in enumerate(acf_vals) if v > conf_bound] or [1])
+
+    # 3. Sélection fine par AIC dans l'espace borné par ACF/PACF
+    best_aic = np.inf
+    best_order = (sig_p, d, sig_q)
+    for p in range(sig_p + 1):
+        for q in range(sig_q + 1):
             if p == 0 and q == 0:
                 continue
             try:
-                model = SARIMAX(train_y, order=(p, d, q), enforce_stationarity=False, enforce_invertibility=False)
-                res = model.fit(disp=False)
+                res = SARIMAX(train_y, order=(p, d, q), enforce_stationarity=False, enforce_invertibility=False).fit(disp=False)
                 if res.aic < best_aic:
                     best_aic = float(res.aic)
                     best_order = (p, d, q)
             except Exception:
                 continue
 
-    return best_order, round(best_aic, 2)
+    return best_order, round(best_aic, 2), adf_res
 
 
 def prepare_exogenous_features(df: pd.DataFrame, target_col: str) -> pd.DataFrame:

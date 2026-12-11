@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from src.data import load_frozen_data
@@ -109,6 +111,25 @@ def main():
     plt.savefig(fig_path, dpi=150)
     plt.close()
     print(f"Figure D03 sauvegardée : {fig_path}")
+    # Génération des graphiques ACF et PACF sur l'échantillon d'apprentissage (Train uniquement)
+    train_series = df.loc[df["split"] == "train", econ_cfg["target"]["column"]].dropna()
+
+    fig_acf, (ax_acf, ax_pacf) = plt.subplots(1, 2, figsize=(13, 5))
+    plot_acf(train_series, lags=20, ax=ax_acf, color="#1f78b4")
+    ax_acf.set_title("ACF des rendements XLE (Train : 2018-2022)", fontsize=11, fontweight="bold")
+    ax_acf.set_xlabel("Retards (Lags)")
+    ax_acf.grid(True, linestyle="--", alpha=0.4)
+
+    plot_pacf(train_series, lags=20, ax=ax_pacf, color="#d95f02", method="ywm")
+    ax_pacf.set_title("PACF des rendements XLE (Train : 2018-2022)", fontsize=11, fontweight="bold")
+    ax_pacf.set_xlabel("Retards (Lags)")
+    ax_pacf.grid(True, linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    acf_fig_path = out_dir / "d03_acf_pacf_train.png"
+    plt.savefig(acf_fig_path, dpi=150)
+    plt.close()
+    print(f"Figure ACF/PACF sauvegardée : {acf_fig_path}")
 
 
 if __name__ == "__main__":
