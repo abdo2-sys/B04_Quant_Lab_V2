@@ -1,10 +1,11 @@
 import json
 import sys
 from pathlib import Path
+import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from app.streamlit_app import load_default_pipeline_outputs
+from src.data import load_frozen_data
 from src.strategy import get_latest_trading_action
 
 
@@ -12,7 +13,14 @@ def main():
     out_dir = Path("reports/D07_app")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    df_data, merged, feat_imp = load_default_pipeline_outputs()
+    df_data, _ = load_frozen_data("configs/data_config.yaml")
+    df_d03 = pd.read_parquet("data/processed/d03_predictions.parquet")
+    df_d04 = pd.read_parquet("data/processed/d04_risk.parquet")
+    df_d05 = pd.read_parquet("data/processed/d05_predictions.parquet")
+
+    merged = df_d05.join(df_d03[["pred_arima", "pred_sarimax"]], how="inner")
+    merged = merged.join(df_d04[["max_allowed_weight", "volatility_regime"]], how="inner")
+
     last_row = merged.iloc[-1]
     last_close = float(df_data["XLE_Close"].reindex(merged.index).iloc[-1])
 

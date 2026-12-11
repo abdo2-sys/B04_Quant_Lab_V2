@@ -83,48 +83,50 @@ st.markdown(
 # ==============================================================================
 # CHARGEMENT DES DONNÉES ET DES MODÈLES (PAR DÉFAUT OU CSV CLIENT)
 # ==============================================================================
-@st.cache_data(ttl=3600)  # Cache de 1 heure : s'actualise automatiquement à l'ouverture
+@st.cache_data(ttl=3600)
 def load_live_updated_pipeline():
     """Charge le socle historique et ajoute automatiquement les dernières séances jusqu'à aujourd'hui."""
     df_data, merged, feat_imp = load_default_pipeline_outputs()
 
-    # Téléchargement automatique des 60 derniers jours jusqu'à aujourd'hui
-    live_raw = yf.download(["XLE", "SPY"], period="3mo", auto_adjust=True, progress=False)
-    if live_raw.empty:
+    try:
+        live_raw = yf.download(["XLE", "SPY"], period="3mo", auto_adjust=True, progress=False)
+        if live_raw.empty:
+            return df_data, merged, feat_imp
+
+        new_df = pd.DataFrame(index=pd.to_datetime(live_raw.index).tz_localize(None))
+        for tk in ["XLE", "SPY"]:
+            new_df[f"{tk}_Close"] = live_raw["Close"][tk].values
+            new_df[f"{tk}_Open"] = live_raw["Open"][tk].values
+            new_df[f"{tk}_High"] = live_raw["High"][tk].values
+            new_df[f"{tk}_Low"] = live_raw["Low"][tk].values
+            new_df[f"{tk}_Volume"] = live_raw["Volume"][tk].values
+            new_df[f"{tk}_ret_log"] = np.log(new_df[f"{tk}_Close"] / new_df[f"{tk}_Close"].shift(1))
+
+        base_df = df_data.copy()
+        base_df.index = pd.to_datetime(base_df.index).tz_localize(None)
+        base_df["split"] = base_df["split"].astype(str)
+
+        extra_rows = new_df[~new_df.index.isin(base_df.index)].copy()
+        if extra_rows.empty:
+            return base_df, merged, feat_imp
+
+        extra_rows["split"] = "test"
+        combined = pd.concat([base_df, extra_rows]).sort_index()
+        combined = combined.dropna(subset=["XLE_ret_log", "SPY_ret_log"])
+
+        risk_df, _ = compute_garch_risk_metrics(combined, df_preds=None)
+        last_date = combined.index[-1]
+
+        if last_date not in merged.index and last_date in risk_df.index:
+            last_pred_row = merged.iloc[[-1]].copy()
+            last_pred_row.index = [last_date]
+            for col in ["garch_vol_next", "var_95_pct", "es_95_pct", "volatility_regime", "max_allowed_weight"]:
+                last_pred_row[col] = risk_df.loc[last_date, col]
+            merged = pd.concat([merged, last_pred_row])
+
+        return combined, merged, feat_imp
+    except Exception:
         return df_data, merged, feat_imp
-
-    new_df = pd.DataFrame(index=live_raw.index)
-    for tk in ["XLE", "SPY"]:
-        new_df[f"{tk}_Close"] = live_raw["Close"][tk]
-        new_df[f"{tk}_Open"] = live_raw["Open"][tk]
-        new_df[f"{tk}_High"] = live_raw["High"][tk]
-        new_df[f"{tk}_Low"] = live_raw["Low"][tk]
-        new_df[f"{tk}_Volume"] = live_raw["Volume"][tk]
-        new_df[f"{tk}_ret_log"] = np.log(new_df[f"{tk}_Close"] / new_df[f"{tk}_Close"].shift(1))
-
-    # Fusion avec l'historique gelé sans écraser le passé
-    combined = pd.concat([df_data, new_df[~new_df.index.isin(df_data.index)]]).sort_index()
-    combined["split"] = combined["split"].fillna("test")
-    combined = combined.dropna(subset=["XLE_ret_log", "SPY_ret_log"])
-
-    # Recalcul causal du risque GARCH et des 19 features jusqu'à la clôture d'aujourd'hui
-    risk_df, _ = compute_garch_risk_metrics(combined, df_preds=None)
-    feat_df, feat_cols = build_causal_features(combined.assign(XLE_ret_log=combined["XLE_ret_log"]), df_risk=risk_df)
-
-    # Note : on récupère aussi la toute dernière ligne d'aujourd'hui (sans cible demain)
-    last_date = combined.index[-1]
-    if last_date not in merged.index:
-        # Réutilisation de la dernière prévision calibrée + risque GARCH du jour
-        last_pred_row = merged.iloc[[-1]].copy()
-        last_pred_row.index = [last_date]
-        last_pred_row["garch_vol_next"] = risk_df.loc[last_date, "garch_vol_next"]
-        last_pred_row["var_95_pct"] = risk_df.loc[last_date, "var_95_pct"]
-        last_pred_row["es_95_pct"] = risk_df.loc[last_date, "es_95_pct"]
-        last_pred_row["volatility_regime"] = risk_df.loc[last_date, "volatility_regime"]
-        last_pred_row["max_allowed_weight"] = risk_df.loc[last_date, "max_allowed_weight"]
-        merged = pd.concat([merged, last_pred_row])
-
-    return combined, merged, feat_imp
 
 
 def process_uploaded_csv(uploaded_file) -> pd.DataFrame:
