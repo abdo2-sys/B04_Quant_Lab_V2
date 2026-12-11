@@ -1,0 +1,12 @@
+strategy:
+  initial_capital: 100000.0       # Capital de départ en USD
+  transaction_cost_bps: 10.0      # Frais + slippage par transaction (10 bps = 0.10 %)
+  signal_threshold_mult: 1.5      # Seuil min = 1.5x les frais aller-retour pour éviter le sur-trading
+  allow_short: false              # Par défaut Long-Only (Acheter / Cash) pour un investisseur particulier
+  use_garch_sizing: true          # Active le plafonnement dynamique de position issu du D04
+
+paths:
+  output_dir: "reports/D06_strategy"
+  backtest_output_file: "data/processed/d06_backtest.parquet"
+  report_json: "reports/D06_strategy/resultat_livrable_06.json"
+  figure_equity_file: "reports/D06_strategy/d06_courbes_capital_et_drawdown.png"
