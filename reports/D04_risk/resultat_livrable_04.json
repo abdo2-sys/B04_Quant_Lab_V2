@@ -1,0 +1,53 @@
+{
+    "diagnostics_garch": {
+        "arch_lm_test_train": {
+            "nlags": 5,
+            "lm_statistic": 61.1699,
+            "lm_pvalue": 0.0,
+            "f_statistic": 12.8003,
+            "f_pvalue": 0.0,
+            "arch_effect_detected_5pct": true
+        },
+        "garch_1_1_params_train": {
+            "omega": 0.026695,
+            "alpha_1": 0.105,
+            "beta_1": 0.8941,
+            "persistence_alpha_plus_beta": 0.9992
+        },
+        "regime_vol_threshold_daily_pct": 1.9471,
+        "target_daily_vol_pct": 1.2
+    },
+    "backtest_risque_par_split": {
+        "train": {
+            "mean_predicted_daily_vol_pct": 1.6535,
+            "mean_var_95_usd": 2719.83,
+            "mean_es_95_usd": 3410.78,
+            "var_95_violation_rate_pct": 9.06,
+            "var_99_violation_rate_pct": 3.97,
+            "corr_pred_vol_vs_abs_return": 0.3981,
+            "pct_days_turbulent_regime": 30.05,
+            "mean_allowed_exposure_pct": 77.41
+        },
+        "val": {
+            "mean_predicted_daily_vol_pct": 1.3595,
+            "mean_var_95_usd": 2236.17,
+            "mean_es_95_usd": 2804.24,
+            "var_95_violation_rate_pct": 5.38,
+            "var_99_violation_rate_pct": 0.8,
+            "corr_pred_vol_vs_abs_return": 0.0923,
+            "pct_days_turbulent_regime": 1.0,
+            "mean_allowed_exposure_pct": 88.38
+        },
+        "test": {
+            "mean_predicted_daily_vol_pct": 1.6048,
+            "mean_var_95_usd": 2639.66,
+            "mean_es_95_usd": 3310.24,
+            "var_95_violation_rate_pct": 3.28,
+            "var_99_violation_rate_pct": 1.31,
+            "corr_pred_vol_vs_abs_return": 0.0573,
+            "pct_days_turbulent_regime": 20.09,
+            "mean_allowed_exposure_pct": 77.75
+        }
+    },
+    "interpretation": "Effet ARCH statistiquement confirmé sur les résidus : la volatilité est persistante et le dimensionnement dynamique réduit automatiquement l'exposition en régime turbulent."
+}
