@@ -1,0 +1,30 @@
+ml_dl:
+  seed: 42
+  lookback_window: 20          # Fenêtre temporelle de 20 séances pour les modèles Deep Learning
+  batch_size: 32
+  epochs: 35
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  early_stopping_patience: 7
+
+  ml_models:
+    random_forest:
+      n_estimators: 200
+      max_depth: 6
+      min_samples_leaf: 15
+    hist_gradient_boosting:
+      max_iter: 150
+      max_depth: 4
+      learning_rate: 0.03
+      l2_regularization: 1.0
+    svr:
+      C: 0.5
+      epsilon: 0.005
+      kernel: "rbf"
+
+paths:
+  output_dir: "reports/D05_ml_dl"
+  predictions_output_file: "data/processed/d05_predictions.parquet"
+  feature_importance_file: "reports/D05_ml_dl/d05_feature_importance.json"
+  report_json: "reports/D05_ml_dl/resultat_livrable_05.json"
+  figure_b04_file: "reports/D05_ml_dl/d05_b04_lineaire_vs_nonlineaire.png"
