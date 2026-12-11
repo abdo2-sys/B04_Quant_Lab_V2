@@ -6,7 +6,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
@@ -111,6 +110,7 @@ def main():
     plt.savefig(fig_path, dpi=150)
     plt.close()
     print(f"Figure D03 sauvegardée : {fig_path}")
+
     # Génération des graphiques ACF et PACF sur l'échantillon d'apprentissage (Train uniquement)
     train_series = df.loc[df["split"] == "train", econ_cfg["target"]["column"]].dropna()
 
