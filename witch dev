@@ -1,0 +1,14 @@
+*[33m-[m[33m.[m   [33m0c792b5[m[33m ([m[1;35mrefs/stash[m[33m)[m On main: sauvegarde locale avant fetch complet
+[31m|[m[32m\[m [33m\[m  
+[31m|[m [32m|[m * [33m5232034[m untracked files on main: 8651e87 ajout du livrable 2
+[31m|[m * [33mcbf558d[m index on main: 8651e87 ajout du livrable 2
+[31m|[m[31m/[m  
+[31m|[m * [33m100cbb3[m[33m ([m[1;31morigin/main[m[33m)[m ajout du livrable 3
+[31m|[m[31m/[m  
+* [33m8651e87[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m ajout du livrable 2
+* [33m860fad3[m correction du fichier Readme
+* [33m75d2599[m add de fichier readme
+* [33mca1eefc[m D01 - Finalisation de la structure et du README
+* [33mfd85eef[m D01 - Nouvelle version du projet B04 Quant Lab
+* [33mf017126[m Add project configuration loader
+* [33mee8fb8a[m first commit

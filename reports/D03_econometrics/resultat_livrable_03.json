@@ -1,0 +1,136 @@
+{
+    "diagnostics_econometriques": {
+        "stationarity_adf_train": {
+            "adf_statistic": -11.3621,
+            "p_value": 9.417447776211454e-21,
+            "is_stationary_5pct": true,
+            "critical_values": {
+                "1%": -3.4356,
+                "5%": -2.8639,
+                "10%": -2.568
+            }
+        },
+        "selected_arima_order": [
+            1,
+            0,
+            0
+        ],
+        "arima_train_aic": -5901.43,
+        "sarima_train_aic": -5874.07,
+        "seasonality_justified": false,
+        "sarimax_train_aic": -6598.6,
+        "exogenous_variables_used": [
+            "vol_5d_lag",
+            "spy_ret_lag"
+        ]
+    },
+    "metriques_par_split": {
+        "train": {
+            "pred_naive_zero": {
+                "rmse": 0.023144,
+                "mae": 0.015545,
+                "directional_accuracy_pct": 0.64
+            },
+            "pred_hist_mean": {
+                "rmse": 0.023177,
+                "mae": 0.015588,
+                "directional_accuracy_pct": 50.32
+            },
+            "pred_ma20": {
+                "rmse": 0.02368,
+                "mae": 0.015988,
+                "directional_accuracy_pct": 51.67
+            },
+            "pred_arima": {
+                "rmse": 0.023112,
+                "mae": 0.015533,
+                "directional_accuracy_pct": 49.44
+            },
+            "pred_sarima": {
+                "rmse": 0.023068,
+                "mae": 0.015556,
+                "directional_accuracy_pct": 50.48
+            },
+            "pred_sarimax": {
+                "rmse": 0.017492,
+                "mae": 0.012473,
+                "directional_accuracy_pct": 69.55
+            }
+        },
+        "val": {
+            "pred_naive_zero": {
+                "rmse": 0.012834,
+                "mae": 0.009844,
+                "directional_accuracy_pct": 0.2
+            },
+            "pred_hist_mean": {
+                "rmse": 0.012838,
+                "mae": 0.009827,
+                "directional_accuracy_pct": 53.78
+            },
+            "pred_ma20": {
+                "rmse": 0.013257,
+                "mae": 0.010198,
+                "directional_accuracy_pct": 49.2
+            },
+            "pred_arima": {
+                "rmse": 0.012894,
+                "mae": 0.00991,
+                "directional_accuracy_pct": 45.62
+            },
+            "pred_sarima": {
+                "rmse": 0.012959,
+                "mae": 0.009999,
+                "directional_accuracy_pct": 45.22
+            },
+            "pred_sarimax": {
+                "rmse": 0.012801,
+                "mae": 0.009853,
+                "directional_accuracy_pct": 63.75
+            }
+        },
+        "test": {
+            "pred_naive_zero": {
+                "rmse": 0.01518,
+                "mae": 0.011185,
+                "directional_accuracy_pct": 0.66
+            },
+            "pred_hist_mean": {
+                "rmse": 0.01516,
+                "mae": 0.011137,
+                "directional_accuracy_pct": 57.64
+            },
+            "pred_ma20": {
+                "rmse": 0.015638,
+                "mae": 0.011385,
+                "directional_accuracy_pct": 51.53
+            },
+            "pred_arima": {
+                "rmse": 0.015201,
+                "mae": 0.01124,
+                "directional_accuracy_pct": 50.0
+            },
+            "pred_sarima": {
+                "rmse": 0.0152,
+                "mae": 0.011228,
+                "directional_accuracy_pct": 51.75
+            },
+            "pred_sarimax": {
+                "rmse": 0.01603,
+                "mae": 0.012322,
+                "directional_accuracy_pct": 49.56
+            }
+        }
+    },
+    "analyse_regimes_B04": {
+        "low_volatility_rmse": {
+            "arima": 0.012435,
+            "sarimax": 0.013036
+        },
+        "high_volatility_rmse": {
+            "arima": 0.015483,
+            "sarimax": 0.015704
+        }
+    },
+    "conclusion_scientifique": "Saisonnalité hebdomadaire rejetée par parcimonie AIC."
+}
