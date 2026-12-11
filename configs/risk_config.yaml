@@ -1,0 +1,14 @@
+risk:
+  capital_initial: 100000.0     # Capital virtuel de référence (USD)
+  residual_column: "resid_sarimax" # Résidus issus du meilleur modèle D03
+  arch_lags: 5                  # Nombre de retards pour le test ARCH-LM d'Engle
+  var_confidence_95: 0.95       # Niveau de confiance VaR 95 %
+  var_confidence_99: 0.99       # Niveau de confiance VaR 99 %
+  target_daily_vol: 0.012       # Budget de risque par défaut (1,2 % de volatilité journalière cible)
+  regime_quantile: 0.70         # Seuil (70e percentile du Train) séparant régime Calme vs Turbulent (B04)
+
+paths:
+  output_dir: "reports/D04_risk"
+  risk_output_file: "data/processed/d04_risk.parquet"
+  report_json: "reports/D04_risk/resultat_livrable_04.json"
+  figure_file: "reports/D04_risk/d04_volatilite_var_b04.png"
