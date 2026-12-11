@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import yfinance as yf
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
@@ -20,7 +21,7 @@ from src.strategy import (
 )
 
 # ==============================================================================
-# CONFIGURATION DE LA PAGE & STYLE VISUEL (THÈME CLAIR & MODERNE)
+# CONFIGURATION DE LA PAGE & STYLE VISUEL
 # ==============================================================================
 st.set_page_config(
     page_title="XLE Trading Assistant : Investir sans Stress",
@@ -81,8 +82,26 @@ st.markdown(
 
 
 # ==============================================================================
-# CHARGEMENT DES DONNÉES ET DES MODÈLES (PAR DÉFAUT OU CSV CLIENT)
+# CHARGEMENT DES DONNÉES ET DES MODÈLES (SOCLE GELÉ + MISE À JOUR TEMPS RÉEL)
 # ==============================================================================
+@st.cache_data
+def load_default_pipeline_outputs():
+    df_data, _ = load_frozen_data("configs/data_config.yaml")
+    df_d03 = pd.read_parquet("data/processed/d03_predictions.parquet")
+    df_d04 = pd.read_parquet("data/processed/d04_risk.parquet")
+    df_d05 = pd.read_parquet("data/processed/d05_predictions.parquet")
+
+    merged = df_d05.join(df_d03[["pred_arima", "pred_sarimax"]], how="inner")
+    merged = merged.join(
+        df_d04[["garch_vol_next", "var_95_pct", "es_95_pct", "volatility_regime", "max_allowed_weight"]],
+        how="inner",
+    )
+    with open("reports/D05_ml_dl/d05_feature_importance.json", "r", encoding="utf-8") as f:
+        feat_imp = json.load(f)
+
+    return df_data, merged, feat_imp
+
+
 @st.cache_data(ttl=3600)
 def load_live_updated_pipeline():
     """Charge le socle historique et ajoute automatiquement les dernières séances jusqu'à aujourd'hui."""
@@ -129,7 +148,7 @@ def load_live_updated_pipeline():
         return df_data, merged, feat_imp
 
 
-def process_uploaded_csv(uploaded_file) -> pd.DataFrame:
+def process_uploaded_csv(uploaded_file):
     """Permet à un utilisateur d'importer son propre fichier CSV (Date, Close, Open, High, Low, Volume)."""
     raw = pd.read_csv(uploaded_file)
     raw["Date"] = pd.to_datetime(raw["Date"])
@@ -169,7 +188,7 @@ def process_uploaded_csv(uploaded_file) -> pd.DataFrame:
 
 
 # ==============================================================================
-# EN-TÊTE ET NAVIGATION LATERALE (4 INTERFACES DE LA MAQUETTE)
+# EN-TÊTE ET NAVIGATION LATÉRALE
 # ==============================================================================
 st.markdown(
     """
@@ -197,18 +216,31 @@ with st.sidebar:
 
     st.divider()
     st.subheader("Source de données")
+    live_mode = st.toggle("Mise à jour en direct (Aujourd'hui)", value=True)
     uploaded = st.file_uploader("Importer un CSV personnalisé (optionnel)", type=["csv"])
 
 if uploaded is not None:
     df_data, merged = process_uploaded_csv(uploaded)
     feat_imp = {"ret_lag_1": 25.0, "rolling_vol_20": 20.0, "garch_vol_next": 18.0}
     st.sidebar.success("Dataset client chargé avec succès !")
+elif live_mode:
+    df_data, merged, feat_imp = load_live_updated_pipeline()
+    st.sidebar.info(f"Dernière clôture : {df_data.index[-1].strftime('%Y-%m-%d')}")
 else:
     df_data, merged, feat_imp = load_default_pipeline_outputs()
+    st.sidebar.caption("Mode Audit Historique (Gelé D02)")
 
-# Paramètres globaux conservés dans la session utilisateur
+# Initialisation de l'état de session (Portefeuille réel de l'utilisateur à 100 000 $)
 if "capital" not in st.session_state:
     st.session_state["capital"] = 100000.0
+if "cash_balance" not in st.session_state:
+    st.session_state["cash_balance"] = 100000.0
+if "shares_held" not in st.session_state:
+    st.session_state["shares_held"] = 0.0
+if "entry_price" not in st.session_state:
+    st.session_state["entry_price"] = 0.0
+if "trade_history" not in st.session_state:
+    st.session_state["trade_history"] = []
 if "model_col" not in st.session_state:
     st.session_state["model_col"] = "pred_ml_random_forest"
 if "tx_bps" not in st.session_state:
@@ -216,29 +248,24 @@ if "tx_bps" not in st.session_state:
 if "allow_short" not in st.session_state:
     st.session_state["allow_short"] = False
 if "risk_mult" not in st.session_state:
-    st.session_state["risk_mult"] = 1.0  # 0.7 = Prudent, 1.0 = Modéré, 1.3 = Dynamique
+    st.session_state["risk_mult"] = 1.0
 
-# Application du multiplicateur de prudence choisi par l'utilisateur
 working_merged = merged.copy()
 working_merged["max_allowed_weight"] = (working_merged["max_allowed_weight"] * st.session_state["risk_mult"]).clip(0.0, 1.0)
 
-bt_all = run_strategy_backtest(
-    df_merged=working_merged,
-    pred_col=st.session_state["model_col"],
-    initial_capital=st.session_state["capital"],
-    transaction_cost_bps=st.session_state["tx_bps"],
-    allow_short=st.session_state["allow_short"],
-    use_garch_sizing=True,
-)
-
 last_row = working_merged.iloc[-1]
-last_close = float(df_data["XLE_Close"].reindex(working_merged.index).iloc[-1])
+last_close = float(df_data["XLE_Close"].iloc[-1])
+
+# Valeur actuelle totale du portefeuille de l'utilisateur
+current_position_value = st.session_state["shares_held"] * last_close
+total_portfolio_value = st.session_state["cash_balance"] + current_position_value
+
 today_order = get_latest_trading_action(
     pred_return=float(last_row[st.session_state["model_col"]]),
     max_allowed_weight=float(last_row["max_allowed_weight"]),
     volatility_regime=str(last_row["volatility_regime"]),
     last_close=last_close,
-    capital=st.session_state["capital"],
+    capital=total_portfolio_value,
     transaction_cost_bps=st.session_state["tx_bps"],
     allow_short=st.session_state["allow_short"],
 )
@@ -248,7 +275,7 @@ today_order = get_latest_trading_action(
 # ÉCRAN 1 : RECOMMANDATION DU JOUR (TODAY'S ORDER)
 # ==============================================================================
 if page == "1. Recommandation du Jour":
-    st.subheader("1. Recommandation du Jour")
+    st.subheader(f"1. Recommandation pour la prochaine séance (basée sur la clôture du {df_data.index[-1].strftime('%d/%m/%Y')})")
 
     col_left, col_right = st.columns([1.4, 1])
 
@@ -272,20 +299,33 @@ if page == "1. Recommandation du Jour":
             st.write(f"- **Prix cible demain :** {today_order['prix_cible_usd']:.2f} $")
             st.write(f"- **Rendement prévu :** {today_order['rendement_prevu_pct']:+.3f} %")
             st.write(f"- **Modèle actif :** `{st.session_state['model_col']}`")
-        if b3.button("Passer à l'action", type="primary", use_container_width=True):
-            st.info("Rendez-vous sur votre courtier habituel pour exécuter l'allocation indiquée à la clôture.")
+        if b3.button("Exécuter cet ordre dans mon portefeuille", type="primary", use_container_width=True):
+            target_invest = today_order["montant_investi_usd"]
+            fee = abs(target_invest - current_position_value) * (st.session_state["tx_bps"] / 10000.0)
+            st.session_state["shares_held"] = target_invest / last_close
+            st.session_state["cash_balance"] = total_portfolio_value - target_invest - fee
+            st.session_state["entry_price"] = last_close if target_invest > 0 else 0.0
+            st.session_state["trade_history"].append(
+                {
+                    "Date": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"),
+                    "Action": today_order["action"],
+                    "Prix XLE ($)": round(last_close, 2),
+                    "Montant Investi ($)": round(target_invest, 2),
+                    "Frais ($)": round(fee, 2),
+                }
+            )
+            st.success("Ordre enregistré ! Consultez l'écran '2. Mon Portefeuille & Performance'.")
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_right:
         if "ACHETER" in today_order["action"]:
-            st.markdown('<div class="action-buy">Acheter XLE à la clôture de ce soir</div>', unsafe_allow_html=True)
+            st.markdown('<div class="action-buy">Acheter XLE à l\'ouverture / clôture</div>', unsafe_allow_html=True)
         elif "VENDRE" in today_order["action"]:
-            st.markdown('<div class="action-sell">Vendre / Couvrir à la clôture</div>', unsafe_allow_html=True)
+            st.markdown('<div class="action-sell">Vendre / Couvrir la position</div>', unsafe_allow_html=True)
         else:
-            st.markdown('<div class="action-cash">Rester en Cash (Protection)</div>', unsafe_allow_html=True)
+            st.markdown('<div class="action-cash">Rester en Cash (0 ordre à passer)</div>', unsafe_allow_html=True)
 
         st.write("")
-        # Jauge de risque GARCH (identique à la maquette)
         vol_pct = float(last_row["garch_vol_next"] * 100)
         fig_gauge = go.Figure(
             go.Indicator(
@@ -309,60 +349,68 @@ if page == "1. Recommandation du Jour":
 
 
 # ==============================================================================
-# ÉCRAN 2 : MON PORTEFEUILLE & PERFORMANCE (MY WALLET)
+# ÉCRAN 2 : MON PORTEFEUILLE & PERFORMANCE (CARNET RÉEL DE L'UTILISATEUR)
 # ==============================================================================
 elif page == "2. Mon Portefeuille & Performance":
     st.subheader("2. Mon Portefeuille & Performance")
 
-    oos = bt_all[bt_all["split"].isin(["val", "test"])].copy()
-    cap0 = st.session_state["capital"]
-    eq_strat = oos["equity_net"] * (cap0 / oos["equity_net"].iloc[0])
-    eq_bh = oos["equity_buy_hold"] * (cap0 / oos["equity_buy_hold"].iloc[0])
+    pnl_usd = total_portfolio_value - st.session_state["capital"]
+    pnl_pct = (pnl_usd / st.session_state["capital"]) * 100.0
 
-    ret_net = ((eq_strat.iloc[-1] / cap0) - 1) * 100
-    dd_strat = (((eq_strat / eq_strat.cummax()) - 1).min()) * 100
-    dd_bh = (((eq_bh / eq_bh.cummax()) - 1).min()) * 100
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Valeur Totale du Portefeuille", f"{total_portfolio_value:,.2f} $", f"{pnl_usd:+,.2f} $ ({pnl_pct:+.2f} %)")
+    c2.metric("Cash Disponible (Sécurité)", f"{st.session_state['cash_balance']:,.2f} $")
+    c3.metric("Valeur Investie en XLE", f"{current_position_value:,.2f} $", f"{st.session_state['shares_held']:.2f} actions")
+    c4.metric("Cours Actuel XLE", f"{last_close:.2f} $")
 
-    col_stats, col_chart = st.columns([1, 2])
+    st.divider()
+    col_act, col_hist = st.columns([1, 1.5])
 
-    with col_stats:
-        st.markdown('<div class="card-box">', unsafe_allow_html=True)
-        st.caption("APERÇU DU PORTEFEUILLE (VALIDATION + TEST)")
-        st.metric("Capital Actuel Simulé", f"{eq_strat.iloc[-1]:,.0f} $", f"{ret_net:+.2f} % Net")
-        st.write(f"**Capital de Départ :** {cap0:,.0f} $")
-        st.markdown("</div>", unsafe_allow_html=True)
+    with col_act:
+        st.markdown("**Passer une action manuelle**")
+        if st.button("Tout vendre et repasser 100 % en Cash", use_container_width=True):
+            if st.session_state["shares_held"] > 0:
+                fee = current_position_value * (st.session_state["tx_bps"] / 10000.0)
+                st.session_state["cash_balance"] += current_position_value - fee
+                st.session_state["shares_held"] = 0.0
+                st.session_state["trade_history"].append(
+                    {
+                        "Date": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"),
+                        "Action": "CLÔTURE TOTALE (CASH)",
+                        "Prix XLE ($)": round(last_close, 2),
+                        "Montant Investi ($)": 0.0,
+                        "Frais ($)": round(fee, 2),
+                    }
+                )
+                st.rerun()
+        if st.button("Réinitialiser le portefeuille à 100 000 $", use_container_width=True):
+            st.session_state["cash_balance"] = st.session_state["capital"]
+            st.session_state["shares_held"] = 0.0
+            st.session_state["trade_history"] = []
+            st.rerun()
 
-        st.markdown('<div class="card-box">', unsafe_allow_html=True)
-        st.markdown("**🛡️ Bouclier Anti-Krach (Drawdown Max)**")
-        st.metric("Pire chute de ma stratégie", f"{dd_strat:.2f} %", f"vs {dd_bh:.2f} % pour le marché XLE", delta_color="normal")
-        st.markdown("</div>", unsafe_allow_html=True)
-
-    with col_chart:
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=oos.index, y=eq_strat, name="Ma Stratégie Sécurisée", line=dict(color="#16a34a", width=2.5)))
-        fig.add_trace(go.Scatter(x=oos.index, y=eq_bh, name="Marché XLE (Buy & Hold)", line=dict(color="#7c3aed", width=2)))
-        fig.update_layout(
-            title="Évolution comparée du capital (hors échantillon)",
-            yaxis_title="Valeur ($)",
-            height=380,
-            margin=dict(l=20, r=20, t=45, b=20),
-            legend=dict(orientation="h", y=1.12),
-        )
-        st.plotly_chart(fig, use_container_width=True)
-
-    st.markdown("**Activité récente (5 dernières séances simulées)**")
-    recent = oos.tail(5)[["signal", "weight", "net_strategy_ret", "volatility_regime"]].copy()
-    recent["Décision"] = recent["signal"].map({1.0: "ACHETER", -1.0: "VENDRE", 0.0: "RESTER EN CASH"})
-    recent["Exposition (%)"] = (recent["weight"].abs() * 100).round(1)
-    recent["Gain / Perte ($)"] = (recent["net_strategy_ret"] * cap0).round(2)
-    st.dataframe(recent[["Décision", "Exposition (%)", "Gain / Perte ($)", "volatility_regime"]], use_container_width=True)
+    with col_hist:
+        st.markdown("**Historique de mes opérations exécutées**")
+        if len(st.session_state["trade_history"]) == 0:
+            st.info("Aucune opération exécutée pour le moment. Votre capital reste intact à 100 000 $.")
+        else:
+            st.dataframe(pd.DataFrame(st.session_state["trade_history"]), use_container_width=True)
 
 
 # ==============================================================================
-# ÉCRAN 3 : SIMULATEUR DE STRATÉGIE (STRATEGY SIMULATOR)
+# ÉCRAN 3 : SIMULATEUR DE STRATÉGIE (CRASH-TEST HISTORIQUE D06)
 # ==============================================================================
 elif page == "3. Simulateur de Stratégie":
-    st.subheader("3. Simulateur de Stratégie")
+    st.subheader("3. Simulateur de Stratégie (Crash-Test Historique)")
+
+    bt_all = run_strategy_backtest(
+        df_merged=working_merged,
+        pred_col=st.session_state["model_col"],
+        initial_capital=st.session_state["capital"],
+        transaction_cost_bps=st.session_state["tx_bps"],
+        allow_short=st.session_state["allow_short"],
+        use_garch_sizing=True,
+    )
 
     c_left, c_right = st.columns(2)
     with c_left:
@@ -372,8 +420,6 @@ elif page == "3. Simulateur de Stratégie":
 
     with c_right:
         mode_toggle = st.toggle("Mode Avancé (Autoriser la vente à découvert Long/Short)", value=st.session_state["allow_short"])
-        st.caption("Désactivé = Mode Débutant (Long-Only : Acheter ou Rester en Cash)")
-
         model_choices = {
             "RandomForest (Recommandé - ML D05)": "pred_ml_random_forest",
             "HistGradientBoosting (ML D05)": "pred_ml_hist_gb",
@@ -383,8 +429,10 @@ elif page == "3. Simulateur de Stratégie":
         }
         chosen_label = st.selectbox("Modèle d'Intelligence Artificielle :", list(model_choices.keys()))
 
-    if st.button("Lancer la Simulation", type="primary", use_container_width=True):
+    if st.button("Appliquer ces réglages", type="primary", use_container_width=True):
         st.session_state["capital"] = new_cap
+        if len(st.session_state["trade_history"]) == 0:
+            st.session_state["cash_balance"] = new_cap
         st.session_state["tx_bps"] = new_bps * 100.0
         st.session_state["allow_short"] = mode_toggle
         st.session_state["model_col"] = model_choices[chosen_label]
@@ -396,9 +444,9 @@ elif page == "3. Simulateur de Stratégie":
     test_metrics = compute_strategy_metrics(bt_all[bt_all["split"] == "test"], st.session_state["capital"])
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Capital Final (Validation)", f"{val_metrics.get('Capital_Final_Net_USD', 0):,.0f} $", f"{val_metrics.get('Rendement_Total_Net_Pct', 0):+.2f} %")
-    m2.metric("Baisse Max (Validation)", f"{val_metrics.get('Max_Drawdown_Net_Pct', 0):.2f} %", f"vs {val_metrics.get('Max_Drawdown_BuyHold_Pct', 0):.2f} % marché")
-    m3.metric("Capital Final (Test 2025-26)", f"{test_metrics.get('Capital_Final_Net_USD', 0):,.0f} $", f"{test_metrics.get('Rendement_Total_Net_Pct', 0):+.2f} %")
+    m1.metric("Capital Final Simulé (Val)", f"{val_metrics.get('Capital_Final_Net_USD', 0):,.0f} $", f"{val_metrics.get('Rendement_Total_Net_Pct', 0):+.2f} %")
+    m2.metric("Baisse Max (Val)", f"{val_metrics.get('Max_Drawdown_Net_Pct', 0):.2f} %", f"vs {val_metrics.get('Max_Drawdown_BuyHold_Pct', 0):.2f} % marché")
+    m3.metric("Capital Final Simulé (Test)", f"{test_metrics.get('Capital_Final_Net_USD', 0):,.0f} $", f"{test_metrics.get('Rendement_Total_Net_Pct', 0):+.2f} %")
     m4.metric("Ratio de Sharpe Net", f"{val_metrics.get('Sharpe_Ratio_Net', 0):.2f}", f"Win Rate : {val_metrics.get('Win_Rate_Jours_Actifs_Pct', 0):.1f} %")
 
 
@@ -411,7 +459,7 @@ elif page == "4. Alertes & Explorateur de Risque":
     col_r1, col_r2 = st.columns(2)
     regime = today_order["regime_volatilite"]
     var_pct = float(last_row["var_95_pct"] * 100)
-    var_usd = float(last_row["var_95_pct"] * st.session_state["capital"])
+    var_usd = float(last_row["var_95_pct"] * total_portfolio_value)
 
     with col_r1:
         st.markdown('<div class="card-box">', unsafe_allow_html=True)
@@ -426,7 +474,7 @@ elif page == "4. Alertes & Explorateur de Risque":
     with col_r2:
         st.markdown('<div class="card-box">', unsafe_allow_html=True)
         st.caption("ALERTES AUTOMATIQUES")
-        al1 = st.toggle("M'alerter par SMS / Notification quand le marché devient turbulent", value=True)
+        al1 = st.toggle("M'alerter quand le marché devient turbulent", value=True)
         al2 = st.toggle("M'alerter immédiatement si le robot passe 100 % en cash", value=True)
         if al1 or al2:
             st.caption("✅ Vos alertes de protection du capital sont actives.")
