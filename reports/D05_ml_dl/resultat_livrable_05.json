@@ -1,0 +1,221 @@
+{
+    "meilleur_modele_non_lineaire_val": "pred_ml_random_forest",
+    "features_utilisees": [
+        "ret_lag_0",
+        "ret_lag_1",
+        "ret_lag_2",
+        "ret_lag_3",
+        "ret_lag_5",
+        "ret_lag_10",
+        "price_to_ma_5",
+        "rolling_vol_5",
+        "price_to_ma_10",
+        "rolling_vol_10",
+        "price_to_ma_20",
+        "rolling_vol_20",
+        "rsi_14",
+        "rel_volume_20",
+        "bench_ret_lag_0",
+        "bench_ret_lag_1",
+        "spread_vs_bench",
+        "garch_vol_next",
+        "var_95_pct"
+    ],
+    "top_5_features_importantes_pct": {
+        "bench_ret_lag_1": 12.9,
+        "price_to_ma_10": 9.38,
+        "ret_lag_2": 8.77,
+        "rolling_vol_20": 7.2,
+        "ret_lag_10": 7.17
+    },
+    "metriques_comparatives_d03_vs_d05": {
+        "train": {
+            "pred_naive_zero": {
+                "RMSE": 0.023339,
+                "MAE": 0.015668,
+                "Directional_Accuracy_Pct": 0.66
+            },
+            "pred_arima": {
+                "RMSE": 0.023302,
+                "MAE": 0.015655,
+                "Directional_Accuracy_Pct": 49.26
+            },
+            "pred_sarimax": {
+                "RMSE": 0.017696,
+                "MAE": 0.012641,
+                "Directional_Accuracy_Pct": 69.34
+            },
+            "pred_ml_random_forest": {
+                "RMSE": 0.021742,
+                "MAE": 0.014833,
+                "Directional_Accuracy_Pct": 61.56
+            },
+            "pred_ml_hist_gb": {
+                "RMSE": 0.020216,
+                "MAE": 0.014268,
+                "Directional_Accuracy_Pct": 61.07
+            },
+            "pred_ml_svr": {
+                "RMSE": 0.010596,
+                "MAE": 0.007441,
+                "Directional_Accuracy_Pct": 79.92
+            },
+            "pred_dl_lstm": {
+                "RMSE": 0.023503,
+                "MAE": 0.01592,
+                "Directional_Accuracy_Pct": 49.84
+            },
+            "pred_dl_gru": {
+                "RMSE": 0.022634,
+                "MAE": 0.015282,
+                "Directional_Accuracy_Pct": 52.54
+            },
+            "pred_dl_conv1d_bigru": {
+                "RMSE": 0.020429,
+                "MAE": 0.014547,
+                "Directional_Accuracy_Pct": 59.18
+            }
+        },
+        "val": {
+            "pred_naive_zero": {
+                "RMSE": 0.012834,
+                "MAE": 0.009844,
+                "Directional_Accuracy_Pct": 0.2
+            },
+            "pred_arima": {
+                "RMSE": 0.012894,
+                "MAE": 0.00991,
+                "Directional_Accuracy_Pct": 45.62
+            },
+            "pred_sarimax": {
+                "RMSE": 0.012801,
+                "MAE": 0.009853,
+                "Directional_Accuracy_Pct": 63.75
+            },
+            "pred_ml_random_forest": {
+                "RMSE": 0.012841,
+                "MAE": 0.009843,
+                "Directional_Accuracy_Pct": 48.41
+            },
+            "pred_ml_hist_gb": {
+                "RMSE": 0.012904,
+                "MAE": 0.009902,
+                "Directional_Accuracy_Pct": 50.6
+            },
+            "pred_ml_svr": {
+                "RMSE": 0.015096,
+                "MAE": 0.01172,
+                "Directional_Accuracy_Pct": 45.42
+            },
+            "pred_dl_lstm": {
+                "RMSE": 0.013112,
+                "MAE": 0.009956,
+                "Directional_Accuracy_Pct": 52.19
+            },
+            "pred_dl_gru": {
+                "RMSE": 0.013341,
+                "MAE": 0.010251,
+                "Directional_Accuracy_Pct": 46.61
+            },
+            "pred_dl_conv1d_bigru": {
+                "RMSE": 0.013858,
+                "MAE": 0.01077,
+                "Directional_Accuracy_Pct": 46.81
+            }
+        },
+        "test": {
+            "pred_naive_zero": {
+                "RMSE": 0.01518,
+                "MAE": 0.011185,
+                "Directional_Accuracy_Pct": 0.66
+            },
+            "pred_arima": {
+                "RMSE": 0.015201,
+                "MAE": 0.01124,
+                "Directional_Accuracy_Pct": 50.0
+            },
+            "pred_sarimax": {
+                "RMSE": 0.01603,
+                "MAE": 0.012322,
+                "Directional_Accuracy_Pct": 49.56
+            },
+            "pred_ml_random_forest": {
+                "RMSE": 0.015329,
+                "MAE": 0.011164,
+                "Directional_Accuracy_Pct": 48.91
+            },
+            "pred_ml_hist_gb": {
+                "RMSE": 0.015617,
+                "MAE": 0.011348,
+                "Directional_Accuracy_Pct": 48.91
+            },
+            "pred_ml_svr": {
+                "RMSE": 0.01887,
+                "MAE": 0.013969,
+                "Directional_Accuracy_Pct": 48.91
+            },
+            "pred_dl_lstm": {
+                "RMSE": 0.015356,
+                "MAE": 0.011398,
+                "Directional_Accuracy_Pct": 48.25
+            },
+            "pred_dl_gru": {
+                "RMSE": 0.01534,
+                "MAE": 0.01117,
+                "Directional_Accuracy_Pct": 55.9
+            },
+            "pred_dl_conv1d_bigru": {
+                "RMSE": 0.017021,
+                "MAE": 0.012104,
+                "Directional_Accuracy_Pct": 48.47
+            }
+        }
+    },
+    "experience_b04_calme_vs_turbulent": {
+        "pred_naive_zero": {
+            "RMSE_Calme": 0.013923,
+            "RMSE_Turbulent": 0.014689,
+            "Degradation_RMSE_Pct": 5.5
+        },
+        "pred_arima": {
+            "RMSE_Calme": 0.013952,
+            "RMSE_Turbulent": 0.014816,
+            "Degradation_RMSE_Pct": 6.19
+        },
+        "pred_sarimax": {
+            "RMSE_Calme": 0.013668,
+            "RMSE_Turbulent": 0.019982,
+            "Degradation_RMSE_Pct": 46.2
+        },
+        "pred_ml_random_forest": {
+            "RMSE_Calme": 0.014032,
+            "RMSE_Turbulent": 0.014522,
+            "Degradation_RMSE_Pct": 3.49
+        },
+        "pred_ml_hist_gb": {
+            "RMSE_Calme": 0.01427,
+            "RMSE_Turbulent": 0.014195,
+            "Degradation_RMSE_Pct": -0.53
+        },
+        "pred_ml_svr": {
+            "RMSE_Calme": 0.016178,
+            "RMSE_Turbulent": 0.023066,
+            "Degradation_RMSE_Pct": 42.57
+        },
+        "pred_dl_lstm": {
+            "RMSE_Calme": 0.014079,
+            "RMSE_Turbulent": 0.01548,
+            "Degradation_RMSE_Pct": 9.96
+        },
+        "pred_dl_gru": {
+            "RMSE_Calme": 0.014152,
+            "RMSE_Turbulent": 0.015818,
+            "Degradation_RMSE_Pct": 11.77
+        },
+        "pred_dl_conv1d_bigru": {
+            "RMSE_Calme": 0.015372,
+            "RMSE_Turbulent": 0.016106,
+            "Degradation_RMSE_Pct": 4.77
+        }
+    }
+}

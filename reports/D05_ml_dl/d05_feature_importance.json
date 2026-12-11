@@ -1,0 +1,21 @@
+{
+    "bench_ret_lag_1": 12.9,
+    "price_to_ma_10": 9.38,
+    "ret_lag_2": 8.77,
+    "rolling_vol_20": 7.2,
+    "ret_lag_10": 7.17,
+    "rolling_vol_10": 6.65,
+    "rolling_vol_5": 6.11,
+    "ret_lag_5": 5.01,
+    "price_to_ma_5": 4.72,
+    "price_to_ma_20": 4.27,
+    "var_95_pct": 4.15,
+    "garch_vol_next": 3.5,
+    "ret_lag_3": 3.44,
+    "bench_ret_lag_0": 3.4,
+    "ret_lag_0": 3.24,
+    "ret_lag_1": 3.17,
+    "rel_volume_20": 2.4,
+    "rsi_14": 2.27,
+    "spread_vs_bench": 2.25
+}
