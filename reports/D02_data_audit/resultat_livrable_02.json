@@ -1,0 +1,64 @@
+{
+    "audit_qualite": {
+        "duplicate_dates": 0,
+        "date_min": "2018-01-02",
+        "date_max": "2026-10-30",
+        "total_trading_days": 2220,
+        "assets": {
+            "XLE": {
+                "missing_values": {
+                    "Open": 0,
+                    "High": 0,
+                    "Low": 0,
+                    "Close": 0,
+                    "Volume": 0
+                },
+                "invalid_ohlc_rows": 0,
+                "zero_or_negative_volume_days": 0,
+                "extreme_daily_moves_gt_25pct": 0,
+                "min_close": 9.1248,
+                "max_close": 70.02
+            },
+            "SPY": {
+                "missing_values": {
+                    "Open": 0,
+                    "High": 0,
+                    "Low": 0,
+                    "Close": 0,
+                    "Volume": 0
+                },
+                "invalid_ohlc_rows": 0,
+                "zero_or_negative_volume_days": 0,
+                "extreme_daily_moves_gt_25pct": 0,
+                "min_close": 203.9119,
+                "max_close": 779.09
+            }
+        }
+    },
+    "repartition_splits": {
+        "train": 1258,
+        "val": 502,
+        "test": 459
+    },
+    "metadonnees_acquisition": {
+        "acquisition_timestamp_utc": "2026-12-11T11:40:55Z",
+        "source": "yfinance",
+        "tickers": [
+            "XLE",
+            "SPY"
+        ],
+        "frequency": "1d",
+        "timezone": "America/New_York",
+        "auto_adjust": true,
+        "start_date_actual": "2018-01-02",
+        "end_date_actual": "2026-10-30",
+        "total_rows": 2220,
+        "raw_snapshot_file": "data\\raw\\XLE_SPY_snapshot_20261211.parquet",
+        "frozen_rows": 2219,
+        "split_counts": {
+            "train": 1258,
+            "val": 502,
+            "test": 459
+        }
+    }
+}

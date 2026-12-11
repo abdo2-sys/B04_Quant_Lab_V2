@@ -1,0 +1,19 @@
+target:
+  column: "XLE_ret_log"       # Série étudiée (rendement logarithmique journalier)
+  horizon: 1                  # Prévision à t+1 connue après clôture t
+
+baselines:
+  ma_window: 20               # Fenêtre de la moyenne mobile simple (20 jours ouvrés)
+
+arima_search:
+  max_p: 3
+  max_q: 3
+  d: 0                        # Rendements déjà stationnaires (vérifié par test ADF)
+  seasonal_period: 5          # Test de saisonnalité hebdomadaire (5 jours ouvrés)
+  ic: "aic"                   # Critère d'information pour sélection sur Train uniquement
+
+paths:
+  output_dir: "reports/D03_econometrics"
+  predictions_file: "data/processed/d03_predictions.parquet"
+  report_json: "reports/D03_econometrics/resultat_livrable_03.json"
+  figure_file: "reports/D03_econometrics/d03_comparaison_modeles.png"

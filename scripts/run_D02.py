@@ -32,8 +32,19 @@ def main():
     print(df["split"].value_counts())
 
     print("\n4. Génération du graphique de cohérence...")
-    fig_dir = Path(config["paths"]["figures_dir"])
+    fig_dir = Path("reports/D02_data_audit")
     fig_dir.mkdir(parents=True, exist_ok=True)
+
+    # Sauvegarde structurée des résultats de l'audit dans un fichier JSON
+    resultat_d02 = {
+        "audit_qualite": audit_report,
+        "repartition_splits": df["split"].value_counts().to_dict(),
+        "metadonnees_acquisition": metadata,
+    }
+    report_file = fig_dir / "resultat_livrable_02.json"
+    with open(report_file, "w", encoding="utf-8") as f:
+        json.dump(resultat_d02, f, indent=4, ensure_ascii=False)
+    print(f"Rapport d'audit sauvegardé : {report_file}")
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(13, 8), sharex=True, gridspec_kw={"height_ratios": [2.5, 1]})
 
