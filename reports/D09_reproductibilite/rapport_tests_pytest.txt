@@ -1,0 +1,42 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\abdo8\Pictures\B04_Quant_Lab_V2\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\abdo8\Pictures\B04_Quant_Lab_V2
+plugins: anyio-4.16.0, platformdirs-4.14.10
+collecting ... collected 16 items
+
+tests/test_data.py::test_frozen_data_loads_offline PASSED                [  6%]
+tests/test_data.py::test_no_missing_values_or_duplicates PASSED          [ 12%]
+tests/test_data.py::test_ohlc_integrity PASSED                           [ 18%]
+tests/test_data.py::test_strict_temporal_splits PASSED                   [ 25%]
+tests/test_econometrics.py::test_no_future_leakage_in_predictions PASSED [ 31%]
+tests/test_econometrics.py::test_fallback_when_spy_absent PASSED         [ 37%]
+tests/test_end_to_end_d08.py::test_no_temporal_leakage_in_splits PASSED  [ 43%]
+tests/test_end_to_end_d08.py::test_causal_features_and_scaling_no_lookahead PASSED [ 50%]
+tests/test_end_to_end_d08.py::test_garch_risk_bounds_and_regimes PASSED  [ 56%]
+tests/test_end_to_end_d08.py::test_strategy_transaction_costs_and_decision_card PASSED [ 62%]
+tests/test_ml_dl.py::test_causal_features_no_future_leakage PASSED       [ 68%]
+tests/test_ml_dl.py::test_sequence_shapes_and_scaling PASSED             [ 75%]
+tests/test_risk.py::test_garch_and_var_consistency PASSED                [ 81%]
+tests/test_risk.py::test_risk_works_on_custom_uploaded_data PASSED       [ 87%]
+tests/test_strategy.py::test_transaction_costs_reduce_equity PASSED      [ 93%]
+tests/test_strategy.py::test_latest_action_decision_logic PASSED         [100%]
+
+============================== warnings summary ===============================
+tests/test_econometrics.py::test_no_future_leakage_in_predictions
+  C:\Users\abdo8\Pictures\B04_Quant_Lab_V2\src\models\econometrics.py:23: FutureWarning: adfuller currently returns a plain tuple whose length depends on the store and autolag arguments. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an ADFullerResult. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.
+    stat, p_value, lags, nobs, crit_vals, _ = adfuller(clean_s, autolag="AIC")
+
+tests/test_econometrics.py: 14 warnings
+  C:\Users\abdo8\Pictures\B04_Quant_Lab_V2\.venv\Lib\site-packages\statsmodels\tsa\base\tsa_model.py:480: ValueWarning: A date index has been provided, but it has no associated frequency information and so will be ignored when e.g., forecasting.
+    self._init_dates(dates, freq)
+
+tests/test_end_to_end_d08.py::test_causal_features_and_scaling_no_lookahead
+tests/test_end_to_end_d08.py::test_garch_risk_bounds_and_regimes
+tests/test_risk.py::test_garch_and_var_consistency
+tests/test_risk.py::test_risk_works_on_custom_uploaded_data
+  C:\Users\abdo8\Pictures\B04_Quant_Lab_V2\.venv\Lib\site-packages\statsmodels\stats\diagnostic.py:997: FutureWarning: acorr_lm currently returns a plain tuple whose length depends on the store argument. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an LMTestResult NamedTuple. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.
+    return acorr_lm(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 16 passed, 19 warnings in 5.86s =======================
