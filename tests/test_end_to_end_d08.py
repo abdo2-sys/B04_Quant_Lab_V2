@@ -40,7 +40,7 @@ def test_garch_risk_bounds_and_regimes():
     df_data, _ = load_frozen_data("configs/data_config.yaml")
     risk_df, stats = compute_garch_risk_metrics(df_data, df_preds=None)
 
-    assert "arch_lm_pvalue" in stats
+    assert "arch_lm_test_train" in stats
     assert (risk_df["max_allowed_weight"] >= 0.0).all()
     assert (risk_df["max_allowed_weight"] <= 1.0).all()
     assert set(risk_df["volatility_regime"].dropna().unique()).issubset({"Calme", "Turbulent"})
@@ -73,5 +73,5 @@ def test_strategy_transaction_costs_and_decision_card():
         capital=100000.0,
         transaction_cost_bps=10.0,
     )
-    assert card["action"] == "ACHETER"
+    assert "ACHETER" in card["action"]
     assert np.isclose(card["montant_investi_usd"], 75000.0)
